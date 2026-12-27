@@ -4,7 +4,7 @@
  * Plugin URI: https://github.com/rmoesbergen/djo-smoelenboek
  * Description: Plugin voor de DJO smoelenboek koppeling met de ledenadministratie
  * Author: Ronald Moesbergen
- * Version: 0.3.0
+ * Version: 0.3.1
  */
 
 defined('ABSPATH') or die('Go away');
@@ -12,11 +12,7 @@ defined('ABSPATH') or die('Go away');
 if (!class_exists('DJO_Smoelenboek')) {
   class DJO_Smoelenboek {
 
-    private const TYPES_MEMBER = array('member','strippenkaart','senior');
-    private const TYPES_MENTOR = array('begeleider', 'bestuur', 'aspirant');
-
     public static function init() {
-      add_shortcode('djo_smoelenboek', array('DJO_Smoelenboek', 'smoelenboek'));
       add_shortcode('djo_smoelenboek_user', array('DJO_Smoelenboek', 'smoelenboek_user'));
       if ( is_admin() ) {
         add_action( 'admin_init', array('DJO_Smoelenboek', 'register_settings' ));
@@ -133,49 +129,6 @@ if (!class_exists('DJO_Smoelenboek')) {
       return "<img class='alignnone size-thumbnail' src='$photo' alt='' width='$width' height='$height' />";
     }
 
-    private static function get_entries_by_type($smoelenboek, $types = DJO_Smoelenboek::TYPES_MEMBER) {
-        $entries = array();
-        foreach ($smoelenboek as $entry) {
-          if (count(array_intersect($types, explode(',', $entry->types))) > 0) {
-            array_push($entries, $entry);
-          }
-        }
-        return $entries;
-    }
-
-    public static function smoelenboek($args) {
-      $params = shortcode_atts(array('begeleider' => FALSE), $args);
-      $begeleider = $params['begeleider'];
-
-      if (get_current_user_id() == 0) { return; }
-
-      $url = get_option('djo-smoelen-url');
-      $smoelenboek = DJO_Smoelenboek::api_request("$url/");
-
-      if (is_wp_error($smoelenboek))
-        return "Error receiving smoelenboek response: " . $smoelenboek->get_error_message();
-      if (!$smoelenboek)
-        return "Geen toegang (meer) tot het smoelenboek, probeer ajb opnieuw in te loggen!";
-
-      $smoelenboek = DJO_Smoelenboek::get_entries_by_type($smoelenboek, $begeleider ? DJO_Smoelenboek::TYPES_MENTOR : DJO_Smoelenboek::TYPES_MEMBER);
-
-      $output = "<div id='gallery-1' class='gallery gallery-columns-4 gallery-size-thumbnail'>\n";
-      foreach ($smoelenboek as $row) {
-        $id = $row->id;
-        $voornaam = $row->first_name;
-        $imgurl = $row->photo;
-
-        $output .= "<dl class='gallery-item'>\n";
-        $output .= "<dt class='gallery-icon portrait'>\n";
-        $output .= "<img width='100' height='150' src='$imgurl' class='attachment-thumbnail size-thumbnail' alt='' />\n";
-        $output .= "</dt>\n";
-        $output .= "<dd class='wp-caption-text gallery-caption' id='gallery-1-$id'>$voornaam</dd>\n";
-        $output .= "</dl>\n";
-      }
-      $output .= '<br style="clear: both"/></div>';
-
-      return $output;
-    }
   }
 
   DJO_Smoelenboek::init();
